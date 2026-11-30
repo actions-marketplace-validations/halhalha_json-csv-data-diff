@@ -1,0 +1,73 @@
+name: JSON CSV Data Diff
+description: Compare two versions of a JSON, JSONL or CSV data file by key and report new, changed and removed rows in the job summary.
+author: halhalha
+branding:
+  icon: git-pull-request
+  color: purple
+inputs:
+  apify-token:
+    description: Your Apify API token (store it as a secret, e.g. secrets.APIFY_TOKEN). The comparison runs on your Apify account.
+    required: true
+  current-file:
+    description: The new version of the data (.json array, .jsonl or .csv).
+    required: true
+  previous-file:
+    description: The old version of the data. A missing file counts as empty (everything is new).
+    required: true
+  key-fields:
+    description: Field(s) that identify a row between versions, e.g. id or url (comma or newline separated; dot paths work).
+    required: true
+  ignore-fields:
+    description: Fields that change every time and should not count as a change, e.g. scrapedAt.
+    required: false
+    default: ""
+  compare-fields:
+    description: If set, a row counts as changed only when one of these fields changes (e.g. price, inStock).
+    required: false
+    default: ""
+  numbers-as-numbers:
+    description: Treat number text such as "10" or "4.5" as numbers, so CSV and JSON versions compare equal (true/false).
+    required: false
+    default: "true"
+  fail-on:
+    description: Fail the job when data changes - none, removed, changed (changed or removed) or any.
+    required: false
+    default: none
+  max-rows:
+    description: Most changes listed in the job summary.
+    required: false
+    default: "50"
+  report-path:
+    description: Where to write the full JSON report.
+    required: false
+    default: data-diff-report.json
+outputs:
+  new:
+    description: Number of new rows
+    value: ${{ steps.diff.outputs.new }}
+  changed:
+    description: Number of changed rows
+    value: ${{ steps.diff.outputs.changed }}
+  removed:
+    description: Number of removed rows
+    value: ${{ steps.diff.outputs.removed }}
+  report:
+    description: Path of the JSON report
+    value: ${{ steps.diff.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: diff
+      shell: bash
+      env:
+        INPUT_TOKEN: ${{ inputs.apify-token }}
+        INPUT_CURRENT: ${{ inputs.current-file }}
+        INPUT_PREVIOUS: ${{ inputs.previous-file }}
+        INPUT_KEYS: ${{ inputs.key-fields }}
+        INPUT_IGNORE: ${{ inputs.ignore-fields }}
+        INPUT_COMPARE: ${{ inputs.compare-fields }}
+        INPUT_NUMBERS: ${{ inputs.numbers-as-numbers }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_MAX_ROWS: ${{ inputs.max-rows }}
+        INPUT_REPORT: ${{ inputs.report-path }}
+      run: python3 "${{ github.action_path }}/diff.py"
